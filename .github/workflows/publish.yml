@@ -36,7 +36,7 @@ jobs:
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target main --draft --title "FarziDiscord Native $version" --notes "Signed Windows x64 installer. Download the setup file and run it. Future updates are available in Settings."
           fi
           gh release upload "$tag" "$installer" --repo "$GITHUB_REPOSITORY" --clobber
-          asset="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq ".assets[] | select(.name == \"$installer\") | .id")"
+          asset="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | .assets[] | select(.name == \"$installer\") | .id")"
           [[ "$asset" =~ ^[0-9]+$ ]]
           jq -n --arg version "$version" --arg url "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$asset" --arg signature "$signature" '{version:$version,platforms:{"windows-x86_64":{url:$url,signature:$signature}}}' > latest-native.json
           gh release upload "$tag" latest-native.json --repo "$GITHUB_REPOSITORY" --clobber
